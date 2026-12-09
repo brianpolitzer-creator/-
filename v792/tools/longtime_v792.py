@@ -11,7 +11,7 @@ import argparse, json, math, sys, time
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from galerkin_v790 import GalerkinV790 as Galerkin
+from galerkin_v792 import GalerkinV792 as Galerkin
 from resolution import label
 
 NU = 0.01  # default; override with --nu
