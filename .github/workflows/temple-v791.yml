@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: temple-v791
+  cancel-in-progress: true
+
 env:
   T: "10"
   NU: "0.00125"
