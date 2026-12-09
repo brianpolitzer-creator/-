@@ -23,7 +23,7 @@ for K2 in (100, 400, 1600):
         rows.append({"K2": K2, "datum": datum, "rhs_bitwise_equal": same_rhs, "five_steps_bitwise_equal": bool(np.array_equal(ca, cb))})
 
 with tempfile.TemporaryDirectory() as td:
-    td = Path(td); lt = str(HERE / "longtime_v790.py")
+    td = Path(td); lt = str(HERE / "longtime_v792.py")
     base = ["python3", "-I", lt, "taylor_green", "400", "1.0", "0.01"]
     subprocess.run(base + [str(td / "full.npz"), "--nu", "0.0025"], check=True, capture_output=True)
     pieces = 0
