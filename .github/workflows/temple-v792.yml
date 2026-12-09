@@ -1,4 +1,4 @@
-name: Temple Research v79.2 (second datum: random_v2, nu = 0.0005)
+name: "Temple Research v79.2 (second datum random_v2, nu = 0.0005)"
 
 # Runs a random_v2 (not Taylor-Green) nu = 0.0005, T = 30 cutoff ladder on GitHub-hosted runners, in parallel.
 # The k2 <= 6400 reference is longer than one 6-hour job, so it runs in checkpointed pieces
