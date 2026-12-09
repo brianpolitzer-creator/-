@@ -1,0 +1,59 @@
+name: "Temple Research: collect results from a finished run"
+
+# Pushing collect/<version>.env (RUN_ID, VERSION, PREFIX, DT_K2, TOOLS) downloads that run's artifacts,
+# scores them with the frozen label and commits them to results/<version>/ on this branch.
+# Added because the per-version collect jobs pushed from a shallow detached checkout and failed (git exit 128).
+on:
+  push:
+    branches: [temple-research-v791]
+    paths: ["collect/*.env"]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: temple-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: temple-research-v791, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy matplotlib
+      - name: Pick the request
+        run: |
+          f=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} -- 'collect/*.env' | head -1)
+          [ -n "$f" ] || f=$(ls -t collect/*.env | head -1)
+          echo "request: $f"; cat "$f"; cat "$f" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Gather runs
+        run: |
+          mkdir -p runs
+          find art -path '*/ck' -prune -o -type f \( -name '*.npz' -o -name '*.json' -o -name '*.err' \) -print | while read f; do cp "$f" runs/; done
+          ls -la runs
+      - name: Score
+        run: mkdir -p report && python3 -I $TOOLS/analyze_v791.py runs report $PREFIX $DT_K2 | tee report/score.txt
+      - name: Commit results
+        run: |
+          D=results/$VERSION; rm -rf $D; mkdir -p $D/runs $D/report
+          cp runs/*.json runs/*.err $D/runs/ 2>/dev/null || true
+          cp art/check/equivalence.json $D/report/ 2>/dev/null || true
+          cp -r report/. $D/report/
+          for f in runs/*.npz; do
+            n=$(basename "$f")
+            if [ $(stat -c %s "$f") -gt 90000000 ]; then split -b 45m -d "$f" "$D/runs/$n.part"; sha256sum "$f" | sed "s|runs/||" > "$D/runs/$n.sha256"; else cp "$f" $D/runs/; fi
+          done
+          (cd $D && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
+          git config user.name "temple-ci"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results && git commit -m "$VERSION results from run $RUN_ID"
+          for i in 1 2 3; do git pull --rebase origin temple-research-v791 && git push origin HEAD:temple-research-v791 && exit 0; sleep 10; done; exit 1
