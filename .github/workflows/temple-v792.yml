@@ -1,0 +1,135 @@
+name: Temple Research v79.2 (second datum: random_v2, nu = 0.0005)
+
+# Runs a random_v2 (not Taylor-Green) nu = 0.0005, T = 30 cutoff ladder on GitHub-hosted runners, in parallel.
+# The k2 <= 6400 reference is longer than one 6-hour job, so it runs in checkpointed pieces
+# (bitwise exact resume, tested in v79.0). The collect job scores the ladder and commits the results.
+on:
+  push:
+    branches: [temple-research-v791]
+    paths: ["v792/tools/**", ".github/workflows/temple-v792.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: temple-v792
+  cancel-in-progress: true
+
+env:
+  T: "30"
+  NU: "0.0005"
+  TEMPLE_FFT_WORKERS: "4"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - run: (cd v792/tools && sha256sum -c ../PREREG_resolution_sha256.txt 2>/dev/null | head -1 | grep -q OK)
+      - run: python3 -I v792/tools/equivalence_v790.py equivalence.json
+      - uses: actions/upload-artifact@v4
+        with: {name: check, path: equivalence.json}
+
+  ladder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {k2: "800", dt: "0.01", name: "rv_nu0005_800"}
+          - {k2: "1600", dt: "0.01", name: "rv_nu0005_1600"}
+          - {k2: "1600", dt: "0.005", name: "rv_nu0005_1600_dt005"}
+          - {k2: "3200", dt: "0.01", name: "rv_nu0005_3200"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy && nproc && free -g
+      - run: sh v792/tools/ci_run.sh random_v2 ${{ matrix.k2 }} $T ${{ matrix.dt }} ${{ matrix.name }} $NU 20400
+      - run: test -s out/${{ matrix.name }}.json
+      - uses: actions/upload-artifact@v4
+        with: {name: "run-${{ matrix.name }}", path: out/, retention-days: 14}
+
+  ref1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy && nproc && free -g
+      - run: sh v792/tools/ci_run.sh random_v2 6400 $T 0.01 rv_nu0005_6400 $NU 19800
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-1, path: "out/\nck/", retention-days: 14, include-hidden-files: true}
+
+  ref2:
+    needs: ref1
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-1, path: .}
+      - run: ls -la out ck || true
+      - run: sh v792/tools/ci_run.sh random_v2 6400 $T 0.01 rv_nu0005_6400 $NU 19800
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-2, path: "out/\nck/", retention-days: 14}
+
+  ref3:
+    needs: ref2
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-2, path: .}
+      - run: ls -la out ck || true
+      - run: sh v792/tools/ci_run.sh random_v2 6400 $T 0.01 rv_nu0005_6400 $NU 19800
+      - run: test -s out/rv_nu0005_6400.json
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-final, path: out/, retention-days: 14}
+
+  collect:
+    needs: [check, ladder, ref3]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy matplotlib
+      - uses: actions/download-artifact@v4
+        with: {path: art}
+      - name: Gather runs
+        run: |
+          mkdir -p runs
+          find art -path '*/ck' -prune -o -type f \( -name '*.npz' -o -name '*.json' -o -name '*.err' \) -print | while read f; do cp "$f" runs/; done
+          ls -la runs
+      - name: Score
+        run: mkdir -p report && python3 -I v792/tools/analyze_v791.py runs report rv_nu0005 1600 | tee report/score.txt || true
+      - name: Commit results
+        run: |
+          D=results/v792; mkdir -p $D/runs $D/report
+          cp runs/*.json $D/runs/ 2>/dev/null || true
+          cp art/check/equivalence.json $D/report/ 2>/dev/null || true
+          cp -r report/. $D/report/ 2>/dev/null || true
+          for f in runs/*.npz; do
+            n=$(basename "$f")
+            if [ $(stat -c %s "$f") -gt 90000000 ]; then split -b 45m -d "$f" "$D/runs/$n.part"; sha256sum "$f" | sed "s|runs/||" > "$D/runs/$n.sha256"; else cp "$f" $D/runs/; fi
+          done
+          (cd $D && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
+          git config user.name "temple-ci"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results && git commit -m "v79.2 results from run ${{ github.run_id }}" && git pull --rebase origin temple-research-v791 && git push origin HEAD:temple-research-v791
