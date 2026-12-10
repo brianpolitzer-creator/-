@@ -1,0 +1,136 @@
+name: "Temple Research v79.3 (k2 <= 25600 check of the v79.1 reference)"
+
+# v79.1 labelled its k2 <= 12800 Taylor-Green run (nu = 0.00125) RESOLVED but could not measure its error.
+# This runs a k2 <= 25600 reference (8.6 million mode pairs, 486^3 grid, ~11 GB) in checkpointed pieces,
+# then re-scores the v79.1 ladder against it with the frozen label.
+on:
+  push:
+    branches: [temple-research-v791]
+    paths: ["v793/tools/**", ".github/workflows/temple-v793.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: temple-v793
+  cancel-in-progress: true
+
+env:
+  T: "10"
+  NU: "0.00125"
+  TEMPLE_FFT_WORKERS: "4"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - run: (cd v793/tools && sha256sum -c ../PREREG_resolution_sha256.txt 2>/dev/null | head -1 | grep -q OK)
+      - run: python3 -I v793/tools/equivalence_v790.py equivalence.json
+      - uses: actions/upload-artifact@v4
+        with: {name: check, path: equivalence.json}
+
+  ref1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy && nproc && free -g
+      - run: sh v793/tools/ci_run.sh taylor_green 25600 $T 0.01 tg_nu00125_25600 $NU 19200
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-1, path: "out/\nck/", retention-days: 90}
+
+  ref2:
+    needs: ref1
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy && nproc && free -g
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-1, path: .}
+      - run: ls -la out ck || true
+      - run: sh v793/tools/ci_run.sh taylor_green 25600 $T 0.01 tg_nu00125_25600 $NU 19200
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-2, path: "out/\nck/", retention-days: 90}
+
+  ref3:
+    needs: ref2
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy && nproc && free -g
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-2, path: .}
+      - run: ls -la out ck || true
+      - run: sh v793/tools/ci_run.sh taylor_green 25600 $T 0.01 tg_nu00125_25600 $NU 19200
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-3, path: "out/\nck/", retention-days: 90}
+
+  ref4:
+    needs: ref3
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy && nproc && free -g
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-3, path: .}
+      - run: ls -la out ck || true
+      - run: sh v793/tools/ci_run.sh taylor_green 25600 $T 0.01 tg_nu00125_25600 $NU 19200
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-4, path: "out/\nck/", retention-days: 90}
+
+  collect:
+    needs: [check, ref4]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: temple-research-v791, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy matplotlib
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-4, path: ref}
+      - uses: actions/download-artifact@v4
+        with: {name: check, path: chk}
+      - name: Gather the v79.1 ladder and the new reference
+        run: |
+          test -s ref/out/tg_nu00125_25600.json
+          mkdir -p runs
+          cp results/v791/runs/tg_nu00125_*.npz runs/
+          cat results/v791/runs/tg_nu00125_12800.npz.part* > runs/tg_nu00125_12800.npz
+          (cd runs && sha256sum -c ../results/v791/runs/tg_nu00125_12800.npz.sha256)
+          cp ref/out/tg_nu00125_25600.npz ref/out/tg_nu00125_25600.json runs/
+          ls -la runs
+      - name: Score
+        run: mkdir -p report && python3 -I v793/tools/analyze_v791.py runs report tg_nu00125 3200 | tee report/score.txt
+      - name: Commit results
+        run: |
+          D=results/v793; rm -rf $D; mkdir -p $D/runs $D/report
+          cp ref/out/tg_nu00125_25600.json ref/out/tg_nu00125_25600.err $D/runs/ 2>/dev/null || true
+          sha256sum runs/tg_nu00125_25600.npz | sed "s|runs/||" > $D/runs/tg_nu00125_25600.npz.full.sha256
+          python3 -I v793/tools/reduce_state.py runs/tg_nu00125_25600.npz $D/runs/tg_nu00125_25600_series.npz
+          cp chk/equivalence.json $D/report/
+          cp -r report/. $D/report/
+          (cd $D && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
+          git config user.name "temple-ci"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results && git commit -m "v79.3 results from run ${{ github.run_id }}"
+          for i in 1 2 3; do git pull --rebase origin temple-research-v791 && git push origin HEAD:temple-research-v791 && exit 0; sleep 10; done; exit 1
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-final-state, path: runs/tg_nu00125_25600.npz, retention-days: 90}
