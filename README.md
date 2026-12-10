@@ -13,3 +13,7 @@ Every out-of-sample test of the v78.8 label so far used Taylor–Green. `.github
 ## v79.3: checking the v79.1 reference with k² ≤ 25600
 
 v79.1 labelled its k² ≤ 12800 run RESOLVED, but nothing finer existed to measure its error. `.github/workflows/temple-v793.yml` runs a k² ≤ 25600 Taylor–Green reference at ν = 0.00125: 8.6 million mode pairs on a 486³ grid, about 11 GB of memory, run in checkpointed pieces. It then re-scores the whole v79.1 ladder against that reference with the same frozen label. The full final state is about 400 MB, so it stays as a workflow artifact. Git gets its time series, summary and sha256.
+
+## v79.4: random_v2 at half the viscosity (ν = 0.00025)
+
+This is a harder second-datum test. `.github/workflows/temple-v794.yml` runs random_v2 at ν = 0.00025 to T = 40; a local probe put its enstrophy peak near t ≈ 25. The ladder is k² ≤ 1600, 3200 and 6400, with a dt check at 3200 and a k² ≤ 12800 reference, run in checkpointed pieces. The workflow scores it with the frozen label and commits the results to `results/v794/`.
