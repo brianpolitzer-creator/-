@@ -1,0 +1,164 @@
+name: "Temple Research v79.5 (third datum: Kida-Pelz flow, nu = 0.005)"
+
+# Third-datum test of the frozen label: Kida-Pelz flow, nu = 0.005, T = 5 (local probe: peak near t = 1.5).
+# dt = 0.005 (the flow is ~3x faster than Taylor-Green); ladder k2 <= 1600, 3200, 6400, a half-step (dt = 0.0025)
+# check at 3200, and a k2 <= 12800 reference in checkpointed pieces.
+on:
+  push:
+    branches: [temple-research-v791]
+    paths: ["v795/tools/**", ".github/workflows/temple-v795.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: temple-v795
+  cancel-in-progress: true
+
+env:
+  T: "5"
+  NU: "0.005"
+  TEMPLE_FFT_WORKERS: "4"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - run: (cd v795/tools && sha256sum -c ../PREREG_resolution_sha256.txt 2>/dev/null | head -1 | grep -q OK)
+      - run: python3 -I v795/tools/equivalence_v790.py equivalence.json
+      - uses: actions/upload-artifact@v4
+        with: {name: check, path: equivalence.json}
+
+  ladder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {k2: "1600", dt: "0.005", name: "kida_nu005_1600"}
+          - {k2: "3200", dt: "0.005", name: "kida_nu005_3200"}
+          - {k2: "3200", dt: "0.0025", name: "kida_nu005_3200_dthalf"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - run: sh v795/tools/ci_run.sh kida ${{ matrix.k2 }} $T ${{ matrix.dt }} ${{ matrix.name }} $NU 19800
+      - run: test -s out/${{ matrix.name }}.json
+      - uses: actions/upload-artifact@v4
+        with: {name: "run-${{ matrix.name }}", path: out/, retention-days: 30}
+
+  mid1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - run: sh v795/tools/ci_run.sh kida 6400 $T 0.005 kida_nu005_6400 $NU 19200
+      - uses: actions/upload-artifact@v4
+        with: {name: mid-state-1, path: "out/\nck/", retention-days: 30}
+
+  mid2:
+    needs: mid1
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: mid-state-1, path: .}
+      - run: ls -la out ck || true
+      - run: sh v795/tools/ci_run.sh kida 6400 $T 0.005 kida_nu005_6400 $NU 19200
+      - run: test -s out/kida_nu005_6400.json
+      - uses: actions/upload-artifact@v4
+        with: {name: mid-state-2, path: "out/\nck/", retention-days: 30}
+
+  ref1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - run: sh v795/tools/ci_run.sh kida 12800 $T 0.005 kida_nu005_12800 $NU 19200
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-1, path: "out/\nck/", retention-days: 30}
+
+  ref2:
+    needs: ref1
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-1, path: .}
+      - run: ls -la out ck || true
+      - run: sh v795/tools/ci_run.sh kida 12800 $T 0.005 kida_nu005_12800 $NU 19200
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-2, path: "out/\nck/", retention-days: 30}
+
+  ref3:
+    needs: ref2
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - uses: actions/download-artifact@v4
+        with: {name: ref-state-2, path: .}
+      - run: ls -la out ck || true
+      - run: sh v795/tools/ci_run.sh kida 12800 $T 0.005 kida_nu005_12800 $NU 19200
+      - run: test -s out/kida_nu005_12800.json
+      - uses: actions/upload-artifact@v4
+        with: {name: ref-state-3, path: "out/\nck/", retention-days: 30}
+
+  collect:
+    needs: [check, ladder, mid2, ref3]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: temple-research-v791, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy matplotlib
+      - uses: actions/download-artifact@v4
+        with: {path: art}
+      - name: Gather runs (final states only)
+        run: |
+          mkdir -p runs
+          for a in art/check art/run-* art/mid-state-2 art/ref-state-3; do [ -d "$a" ] && find "$a" -path '*/ck' -prune -o -type f \( -name '*.npz' -o -name '*.json' -o -name '*.err' \) -print | while read f; do cp "$f" runs/; done; done
+          ls -la runs
+      - name: Score
+        run: mkdir -p report && python3 -I v795/tools/analyze_v795.py runs report kida_nu005 3200 dthalf | tee report/score.txt
+      - name: Commit results
+        run: |
+          D=results/v795; rm -rf $D; mkdir -p $D/runs $D/report
+          cp runs/kida_*.json runs/*.err $D/runs/ 2>/dev/null || true
+          cp runs/equivalence.json $D/report/ 2>/dev/null || true
+          cp -r report/. $D/report/
+          for f in runs/*.npz; do
+            n=$(basename "$f")
+            if [ $(stat -c %s "$f") -gt 90000000 ]; then split -b 45m -d "$f" "$D/runs/$n.part"; sha256sum "$f" | sed "s|runs/||" > "$D/runs/$n.sha256"; else cp "$f" $D/runs/; fi
+          done
+          (cd $D && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
+          git config user.name "temple-ci"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results && git commit -m "v79.5 results from run ${{ github.run_id }}"
+          for i in 1 2 3; do git pull --rebase origin temple-research-v791 && git push origin HEAD:temple-research-v791 && exit 0; sleep 10; done; exit 1
