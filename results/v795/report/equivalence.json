@@ -1,0 +1,45 @@
+{
+  "solver_rows": [
+    {
+      "K2": 100,
+      "datum": "taylor_green",
+      "rhs_bitwise_equal": true,
+      "five_steps_bitwise_equal": true
+    },
+    {
+      "K2": 100,
+      "datum": "random_v2",
+      "rhs_bitwise_equal": true,
+      "five_steps_bitwise_equal": true
+    },
+    {
+      "K2": 400,
+      "datum": "taylor_green",
+      "rhs_bitwise_equal": true,
+      "five_steps_bitwise_equal": true
+    },
+    {
+      "K2": 400,
+      "datum": "random_v2",
+      "rhs_bitwise_equal": true,
+      "five_steps_bitwise_equal": true
+    },
+    {
+      "K2": 1600,
+      "datum": "taylor_green",
+      "rhs_bitwise_equal": true,
+      "five_steps_bitwise_equal": true
+    },
+    {
+      "K2": 1600,
+      "datum": "random_v2",
+      "rhs_bitwise_equal": true,
+      "five_steps_bitwise_equal": true
+    }
+  ],
+  "resume": {
+    "pieces": 4,
+    "bitwise_equal": true
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,1 @@
+{"status": "PASS", "label": "2/2", "misses": [], "dt": {"K2": 3200, "files": ["kida_nu005_3200.npz", "kida_nu005_3200_dthalf.npz"], "Z_peak_rel_diff": 5.733222074257487e-10, "final_mode_rel_diff": 2.117624888511861e-09}}

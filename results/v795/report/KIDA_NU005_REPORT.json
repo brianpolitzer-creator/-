@@ -1,0 +1,100 @@
+{
+  "dt_check": {
+    "K2": 3200,
+    "Z_peak_rel_diff": 5.733222074257487e-10,
+    "files": [
+      "kida_nu005_3200.npz",
+      "kida_nu005_3200_dthalf.npz"
+    ],
+    "final_mode_rel_diff": 2.117624888511861e-09
+  },
+  "finest_Z_extrema": [
+    {
+      "Z_sample": 1022.7401793211347,
+      "Z_vertex": 1020.3197808864415,
+      "kind": "min",
+      "t_sample": 0.1,
+      "t_vertex": 0.05220365658803549
+    },
+    {
+      "Z_sample": 2057.543468687455,
+      "Z_vertex": 2058.700966905004,
+      "kind": "max",
+      "t_sample": 1.5,
+      "t_vertex": 1.5378883102788627
+    }
+  ],
+  "label_score": {
+    "correct": 2,
+    "misses": [],
+    "scored": 2
+  },
+  "ladder": {
+    "finest_K2": 12800,
+    "picked_K2": 3200,
+    "rows": [
+      {
+        "K2": 1600,
+        "T": 5.0,
+        "Z_peak": 2057.871314044505,
+        "budget_relative_residual": 1.1972196658717612e-08,
+        "datum": "kida",
+        "f_max": 0.0006869595946601166,
+        "label": "MARGINAL",
+        "mode_error_vs_finest": 0.012228393641286792,
+        "nu": 0.005,
+        "seconds": 438.2,
+        "t_Z_peak": 1.5
+      },
+      {
+        "K2": 3200,
+        "T": 5.0,
+        "Z_peak": 2057.545375828509,
+        "budget_relative_residual": 1.2213538872469325e-08,
+        "datum": "kida",
+        "f_max": 7.581031928223481e-05,
+        "label": "RESOLVED",
+        "mode_error_vs_finest": 0.0002921300168887,
+        "nu": 0.005,
+        "seconds": 1946.2,
+        "t_Z_peak": 1.5
+      },
+      {
+        "K2": 6400,
+        "T": 5.0,
+        "Z_peak": 2057.543462633235,
+        "budget_relative_residual": 1.220734159691481e-08,
+        "datum": "kida",
+        "f_max": 3.6774594514434894e-06,
+        "label": "RESOLVED",
+        "mode_error_vs_finest": 8.884993219747077e-06,
+        "nu": 0.005,
+        "seconds": 4119.2,
+        "t_Z_peak": 1.5
+      },
+      {
+        "K2": 12800,
+        "T": 5.0,
+        "Z_peak": 2057.543468687455,
+        "budget_relative_residual": 1.2206608587470446e-08,
+        "datum": "kida",
+        "f_max": 7.121300426997791e-08,
+        "label": "RESOLVED",
+        "nu": 0.005,
+        "seconds": 13319.5,
+        "t_Z_peak": 1.5
+      }
+    ]
+  },
+  "max_budget_residual": 1.2213538872469325e-08,
+  "scope": "Truncated Galerkin, Taylor-Green, nu = 0.005. Not a continuum or regularity result.",
+  "status": "PASS",
+  "thresholds": {
+    "ERROR_SPLIT": 0.005,
+    "MARGINAL_MAX": 0.001,
+    "RESOLVED_MAX": 0.0001
+  },
+  "versions": {
+    "numpy": "2.5.5"
+  }
+}
