@@ -1,0 +1,102 @@
+{
+  "dt_check": {
+    "K2": 3200,
+    "Z_peak_rel_diff": 3.1202889099158713e-07,
+    "final_mode_rel_diff": 2.400835515303465e-06
+  },
+  "finest_Z_extrema": [
+    {
+      "Z_sample": 1163.3005708643025,
+      "Z_vertex": 1163.3133818316019,
+      "kind": "max",
+      "t_sample": 9.0,
+      "t_vertex": 8.991656627905538
+    }
+  ],
+  "label_score": {
+    "correct": 3,
+    "misses": [],
+    "scored": 3
+  },
+  "ladder": {
+    "finest_K2": 25600,
+    "picked_K2": 12800,
+    "rows": [
+      {
+        "K2": 1600,
+        "T": 10.0,
+        "Z_peak": 1171.7686786612978,
+        "budget_relative_residual": 3.8523734284079104e-08,
+        "datum": "taylor_green",
+        "f_max": 0.00712599600015715,
+        "label": "UNRESOLVED",
+        "mode_error_vs_finest": 0.19466323404743713,
+        "nu": 0.00125,
+        "seconds": 448.8,
+        "t_Z_peak": 8.9
+      },
+      {
+        "K2": 3200,
+        "T": 10.0,
+        "Z_peak": 1173.8073646477321,
+        "budget_relative_residual": 1.3226890742643167e-08,
+        "datum": "taylor_green",
+        "f_max": 0.0015868851660911238,
+        "label": "UNRESOLVED",
+        "mode_error_vs_finest": 0.06736134938498589,
+        "nu": 0.00125,
+        "seconds": 1354.5,
+        "t_Z_peak": 9.0
+      },
+      {
+        "K2": 6400,
+        "T": 10.0,
+        "Z_peak": 1163.2020523400756,
+        "budget_relative_residual": 1.2690874378199922e-08,
+        "datum": "taylor_green",
+        "f_max": 0.00020079935171255655,
+        "label": "MARGINAL",
+        "mode_error_vs_finest": 0.01628173561473314,
+        "nu": 0.00125,
+        "seconds": 4270.1,
+        "t_Z_peak": 9.0
+      },
+      {
+        "K2": 12800,
+        "T": 10.0,
+        "Z_peak": 1163.267325897516,
+        "budget_relative_residual": 3.3908729872142874e-08,
+        "datum": "taylor_green",
+        "f_max": 1.7450150892192798e-05,
+        "label": "RESOLVED",
+        "mode_error_vs_finest": 0.0013412907116718863,
+        "nu": 0.00125,
+        "seconds": 9866.7,
+        "t_Z_peak": 9.0
+      },
+      {
+        "K2": 25600,
+        "T": 10.0,
+        "Z_peak": 1163.3005708643025,
+        "budget_relative_residual": 3.893442539763536e-08,
+        "datum": "taylor_green",
+        "f_max": 7.313916212385136e-07,
+        "label": "RESOLVED",
+        "nu": 0.00125,
+        "seconds": 32099.1,
+        "t_Z_peak": 9.0
+      }
+    ]
+  },
+  "max_budget_residual": 3.893442539763536e-08,
+  "scope": "Truncated Galerkin, Taylor-Green, nu = 0.00125. Not a continuum or regularity result.",
+  "status": "PASS",
+  "thresholds": {
+    "ERROR_SPLIT": 0.005,
+    "MARGINAL_MAX": 0.001,
+    "RESOLVED_MAX": 0.0001
+  },
+  "versions": {
+    "numpy": "2.5.5"
+  }
+}
